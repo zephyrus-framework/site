@@ -23,8 +23,8 @@ localization:
 
 | Clé | Signification |
 |---|---|
-| `locale` | La locale par défaut (`en` par défaut). Elle est convertie en minuscules : `en_CA` est stockée sous la forme `en_ca`. |
-| `supported_locales` | La liste d’autorisation utilisée lorsque la locale est choisie à partir d’une requête. Définissez-la toujours : une liste vide accepte n’importe quelle locale envoyée par le client. |
+| `locale` | La locale par défaut (`en` par défaut). Elle est convertie en minuscules : `en_CA` est stockée sous la forme `en_ca`. Une valeur qui n’est pas une étiquette de locale (`../x`, `*`) ou un `null` déclaré est refusée au démarrage. |
+| `supported_locales` | La liste d’autorisation utilisée lorsque la locale est choisie à partir d’une requête. Définissez-la toujours : une liste vide accepte n’importe quelle locale envoyée par le client. Écrivez un élément de liste par locale : un élément qui n’est pas une étiquette de locale, une virgule dans un élément, ou une déclaration qui ne nomme aucune locale (`~`, `[~]`, un `!env` non défini) est refusé au démarrage, et non lu comme « toutes les locales ». |
 | `locale_path` | Le répertoire qui contient les catalogues. Un chemin relatif se résout à partir du `basePath` passé à `withConfiguration()` ; `fromConfigurationFile()` et `buildFromConfigurationFile()` passent le répertoire du fichier (la version 0.15.0 n’en passait aucun, et il se résolvait donc à partir du répertoire courant). |
 | `timezone` | Appliqué avec `date_default_timezone_set()` lors de `build()` (`UTC` par défaut). |
 | `currency` | Le code de devise que `money` utilise lorsqu’aucun n’est passé, sur trois lettres. |
@@ -142,7 +142,7 @@ return $this->json([
 
 (Les espaces à l’intérieur du montant sont insécables.)
 
-`LocaleResolver::resolve()` privilégie la valeur explicite (un segment d’URL, un témoin, un champ de formulaire), puis les candidats de `Accept-Language` selon leur qualité, puis la valeur par défaut. Un candidat est accepté lorsqu’il, ou sa langue de base, figure dans `supportedLocales` : `fr-CA,fr;q=0.9` face à `['en', 'fr']` donne `fr`, et `de` donne la valeur par défaut. La valeur explicite est vérifiée contre la même liste d’autorisation : avec `supportedLocales` définie, un visiteur ne peut donc pas choisir une locale de son invention. `AcceptLanguageResolver::resolve($header, $supported, $default, $requested)` applique la même logique sans la gestion des valeurs nulles.
+`LocaleResolver::resolve()` privilégie la valeur explicite (un segment d’URL, un témoin, un champ de formulaire), puis les candidats de `Accept-Language` selon leur qualité, puis la valeur par défaut. Un candidat est accepté lorsqu’il, ou sa langue de base, figure dans `supportedLocales` : `fr-CA,fr;q=0.9` face à `['en', 'fr']` donne `fr`, et `de` donne la valeur par défaut. La valeur explicite est vérifiée contre la même liste d’autorisation : avec `supportedLocales` définie, un visiteur ne peut donc pas choisir une locale de son invention. `AcceptLanguageResolver::resolve($header, $supported, $default, $requested)` applique la même logique sans la gestion des valeurs nulles. Elle écarte les éléments de la liste qui ne sont pas des étiquettes de locale (`*` compris), et une liste non vide qui se retrouve vide n’accepte que la locale par défaut.
 
 Définissez à la fois le traducteur et le formateur. Un filtre `money` ou `date` dans une traduction utilise le `Formatter` de l’application, non la langue de la traduction : si seul le traducteur est changé, une phrase française affiche tout de même `$1,234.50`.
 
@@ -172,7 +172,7 @@ $builder = $builder->withLocaleLoader($loader, defaultLocale: 'en');
 
 - `FallbackLocaleLoader` fusionne plusieurs chargeurs clé par clé, le dernier l’emportant. Utilisez-le pour remplacer les traductions d’un paquet. `withJsonLocaleLayers([...paths])` et `withFallbackLoaders([...loaders])` le construisent pour vous.
 - `CachedLocaleLoader` conserve les catalogues dans APCu lorsque l’extension est disponible et que `debug` vaut `false`, et lit directement depuis le chargeur interne dans le cas contraire. Appelez `flush()` après le déploiement de nouveaux fichiers de traduction.
-- `withJsonLocales($path)`, `withLocaleLoader($loader, $default)`, `withSupportedLocales([...])` et `withLocalizationConfig($config, $basePath)` définissent les éléments que `withConfiguration()` définit à partir du YAML. Le dernier appel qui définit un chargeur l’emporte.
+- `withJsonLocales($path)`, `withLocaleLoader($loader, $default)`, `withSupportedLocales([...])` et `withLocalizationConfig($config, $basePath)` définissent les éléments que `withConfiguration()` définit à partir du YAML. Le dernier appel qui définit un chargeur l’emporte. Ils refusent les mêmes valeurs invalides que le YAML, avec une `InvalidArgumentException` : `withSupportedLocales(['fr', 'a b'])` échoue avec `withSupportedLocales(): $locales[1] "a b" is refused: must be a locale tag, such as fr or pt-BR.`, et un `$defaultLocale` qui n’est pas une étiquette de locale est refusé de la même façon.
 
 Écrivez le vôtre en implémentant l’interface (une base de données, une API), puis passez-le à `withLocaleLoader()`.
 

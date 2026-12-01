@@ -23,8 +23,8 @@ localization:
 
 | Key | Meaning |
 |---|---|
-| `locale` | The default locale (default `en`). It is lower-cased: `en_CA` is stored as `en_ca`. |
-| `supported_locales` | The allowlist used when the locale is picked from a request. Always set it: an empty list accepts whatever locale the client sends. |
+| `locale` | The default locale (default `en`). It is lower-cased: `en_CA` is stored as `en_ca`. A value that is not a locale tag (`../x`, `*`) or a declared `null` is refused at boot. |
+| `supported_locales` | The allowlist used when the locale is picked from a request. Always set it: an empty list accepts whatever locale the client sends. Write one list item per locale; an entry that is not a locale tag, a comma inside an entry, or a declaration that names no locale (`~`, `[~]`, an unset `!env`) is refused at boot, not read as "every locale". |
 | `locale_path` | The directory holding the catalogs. A relative path resolves against the `basePath` given to `withConfiguration()`; `fromConfigurationFile()` and `buildFromConfigurationFile()` pass the directory of the file (version 0.15.0 passed none, so it resolved against the current directory). |
 | `timezone` | Applied with `date_default_timezone_set()` at `build()` (default `UTC`). |
 | `currency` | The currency code `money` uses when none is passed, three letters. |
@@ -142,7 +142,7 @@ return $this->json([
 
 (The spaces inside the amount are non-breaking.)
 
-`LocaleResolver::resolve()` prefers the explicit value (a URL segment, a cookie, a form field), then the `Accept-Language` candidates by quality, then the default. A candidate is accepted when it, or its base language, is in `supportedLocales`: `fr-CA,fr;q=0.9` against `['en', 'fr']` gives `fr`, and `de` gives the default. The explicit value is checked against the same allowlist, so with `supportedLocales` set a visitor cannot choose a locale of their own invention. `AcceptLanguageResolver::resolve($header, $supported, $default, $requested)` is the same logic without the null handling.
+`LocaleResolver::resolve()` prefers the explicit value (a URL segment, a cookie, a form field), then the `Accept-Language` candidates by quality, then the default. A candidate is accepted when it, or its base language, is in `supportedLocales`: `fr-CA,fr;q=0.9` against `['en', 'fr']` gives `fr`, and `de` gives the default. The explicit value is checked against the same allowlist, so with `supportedLocales` set a visitor cannot choose a locale of their own invention. `AcceptLanguageResolver::resolve($header, $supported, $default, $requested)` is the same logic without the null handling. It drops the list entries that are not locale tags (`*` included), and a non-empty list that ends up empty accepts only the default locale.
 
 Set both the translator and the formatter. A `money` or `date` pipe inside a translation uses the application's `Formatter`, not the language of the translation: with only the translator changed, a French sentence still prints `$1,234.50`.
 
@@ -172,7 +172,7 @@ $builder = $builder->withLocaleLoader($loader, defaultLocale: 'en');
 
 - `FallbackLocaleLoader` merges several loaders key by key, the last one winning. Use it to override the translations of a package. `withJsonLocaleLayers([...paths])` and `withFallbackLoaders([...loaders])` build it for you.
 - `CachedLocaleLoader` keeps catalogs in APCu when the extension is available and `debug` is `false`, and reads straight from the inner loader otherwise. Call `flush()` after deploying new translation files.
-- `withJsonLocales($path)`, `withLocaleLoader($loader, $default)`, `withSupportedLocales([...])` and `withLocalizationConfig($config, $basePath)` set the pieces `withConfiguration()` sets from the YAML. The last call that sets a loader wins.
+- `withJsonLocales($path)`, `withLocaleLoader($loader, $default)`, `withSupportedLocales([...])` and `withLocalizationConfig($config, $basePath)` set the pieces `withConfiguration()` sets from the YAML. The last call that sets a loader wins. They refuse the same bad values as the YAML does, with an `InvalidArgumentException`: `withSupportedLocales(['fr', 'a b'])` fails with `withSupportedLocales(): $locales[1] "a b" is refused: must be a locale tag, such as fr or pt-BR.`, and a `$defaultLocale` that is not a locale tag is refused the same way.
 
 Write your own by implementing the interface (a database, an API), then pass it to `withLocaleLoader()`.
 

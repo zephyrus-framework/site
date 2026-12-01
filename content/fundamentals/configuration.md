@@ -200,7 +200,7 @@ $config->section('billing')->trialDays; // 14
 $config->hasSection('billing');         // true
 ```
 
-`ConfigSection` offers `get()`, `getString()`, `getInt()`, `getFloat()`, `getBool()`, `getArray()` and `has()`. Nested keys use dots (`smtp.host`), and both `trialDays` and `trial_days` find the same value. Secrets you declare in a `$secretKeys` property are masked by `toArray()`.
+`ConfigSection` offers `get()`, `getString()`, `getInt()`, `getFloat()`, `getBool()`, `getArray()` and `has()`. Nested keys use dots (`smtp.host`), and both `trialDays` and `trial_days` find the same value. Secrets you declare in a `$secretKeys` property are masked by `toArray()`. When `getInt()`, `getFloat()`, `getBool()` or `getString()` refuses the value of such a key, or of a key under it, the message shows `[value]` instead of the value.
 
 The framework's own `MailerConfig` is a section of this kind, and so is the `render:` section. Both refuse an unknown key with the same message (version 0.14.1 ignored it):
 
@@ -226,7 +226,7 @@ Register the mailer as `['mailer' => MailerConfig::class]` to configure SMTP fro
 
 ## Several files
 
-When settings differ per machine, merge files. Later files override earlier ones, key by key:
+When settings differ per machine, merge files. Later files override earlier ones, key by key. A list from a later file replaces the earlier list entirely, at any depth:
 
 ```php
 $config = Configuration::fromOptionalYamlFiles([
@@ -245,6 +245,8 @@ $config = Configuration::fromOptionalYamlFiles([
 | `fromOptionalFiles($paths)` | several YAML or PHP files, merged | skipped |
 | `fromArray($array)` | a nested array | |
 | `defaults()` | nothing: every section uses its defaults | |
+
+With `trusted_proxies: [10.0.0.0/8, 0.0.0.0/0]` in `config.yml`, a `config.local.yml` holding `trusted_proxies: [10.1.2.3]` gives `[10.1.2.3]`, not a mix of both. A later `[]` empties the earlier list, and an empty `allowed_hosts` accepts any host: write it only when you mean it. Mappings still merge key by key, and a `[]` or `{}` over a mapping leaves it as it is. An empty section in a later file (`security:` with nothing under it, or `null` in a PHP file) changes nothing: to reset a setting, write it (`csrf: {enabled: true}`, `trusted_proxies: []`). In a PHP file, an array with non-contiguous integer keys (a filtered list) merges key by key: wrap it in `array_values()`.
 
 All of them take the custom section map as their last argument. They raise a `ConfigurationException` for a missing or unreadable file, a file that does not parse, a refused `!env` tag, and a file that breaks one of these rules:
 
