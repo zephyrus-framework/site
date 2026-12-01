@@ -172,7 +172,8 @@ final class BillingConfig extends ConfigSection
     public readonly string $provider;
     public readonly int $trialDays;
 
-    public static function fromArray(array $values): static
+    // Une surcharge n’hérite pas de #[\SensitiveParameter] : marquez $values pour que la section brute reste hors d’une trace.
+    public static function fromArray(#[\SensitiveParameter] array $values): static
     {
         $section = new static($values);
         $section->provider = $section->getString('provider', 'none');
@@ -200,7 +201,7 @@ $config->section('billing')->trialDays; // 14
 $config->hasSection('billing');         // true
 ```
 
-`ConfigSection` offre `get()`, `getString()`, `getInt()`, `getFloat()`, `getBool()`, `getArray()` et `has()`. Les clés imbriquées utilisent des points (`smtp.host`), et `trialDays` comme `trial_days` retrouvent la même valeur. Les secrets que vous déclarez dans une propriété `$secretKeys` sont masqués par `toArray()`. Lorsque `getInt()`, `getFloat()`, `getBool()` ou `getString()` refuse la valeur d’une telle clé, ou d’une clé située en dessous, le message affiche `[value]` à la place de la valeur.
+`ConfigSection` offre `get()`, `getString()`, `getInt()`, `getFloat()`, `getBool()`, `getArray()` et `has()`. Les clés imbriquées utilisent des points (`smtp.host`), et `trialDays` comme `trial_days` retrouvent la même valeur. Les secrets que vous déclarez dans une propriété `$secretKeys` sont masqués par `toArray()`. Lorsque `getInt()`, `getFloat()`, `getBool()` ou `getString()` (pour un tableau) refuse la valeur d’une telle clé, ou d’une clé située en dessous, le message affiche `[value]` à la place de la valeur.
 
 Le `MailerConfig` du framework est une section de ce type, tout comme la section `render:`. Les deux refusent une clé inconnue avec le même message (la version 0.14.1 l’ignorait) :
 
@@ -246,7 +247,7 @@ $config = Configuration::fromOptionalYamlFiles([
 | `fromArray($array)` | un tableau imbriqué | |
 | `defaults()` | rien : chaque section utilise ses valeurs par défaut | |
 
-Avec `trusted_proxies: [10.0.0.0/8, 0.0.0.0/0]` dans `config.yml`, un `config.local.yml` qui contient `trusted_proxies: [10.1.2.3]` donne `[10.1.2.3]`, et non un mélange des deux. Un `[]` ultérieur vide la liste précédente, et un `allowed_hosts` vide accepte tous les hôtes : ne l’écrivez que si c’est voulu. Les tables continuent de fusionner clé par clé, et un `[]` ou un `{}` par-dessus une table la laisse telle quelle. Une section vide dans un fichier suivant (`security:` sans contenu, ou `null` dans un fichier PHP) ne change rien : pour réinitialiser un réglage, écrivez-le (`csrf: {enabled: true}`, `trusted_proxies: []`). Dans un fichier PHP, un tableau aux clés entières non contiguës (une liste filtrée) fusionne lui aussi clé par clé : enveloppez-le dans `array_values()`.
+Avec `trusted_proxies: [10.0.0.0/8, 0.0.0.0/0]` dans `config.yml`, un `config.local.yml` qui contient `trusted_proxies: [10.1.2.3]` donne `[10.1.2.3]`, et non un mélange des deux. Un `[]` ultérieur vide la liste précédente, et un `allowed_hosts` vide accepte tous les hôtes : ne l’écrivez que si c’est voulu. Les tables continuent de fusionner clé par clé, et un `[]` ou un `{}` par-dessus une table la laisse telle quelle. Une section vide dans un fichier suivant (`security:` sans contenu, ou `null` dans un fichier PHP) ne change rien : pour réinitialiser un réglage, écrivez-le (`csrf: {enabled: true}`, `trusted_proxies: []`). Dans un fichier PHP, un tableau aux clés entières non contiguës (une liste filtrée) remplace lui aussi une liste précédente (`[2 => '10.9.9.9']` par-dessus `['10.0.0.1', '10.0.0.2', '10.0.0.3']` donne `['10.9.9.9']`) ; seul un tableau filtré par-dessus un autre tableau filtré (ou une table) fusionne clé par clé, alors enveloppez une liste filtrée dans `array_values()`.
 
 Toutes prennent la table des sections personnalisées comme dernier argument. Elles lèvent une `ConfigurationException` pour un fichier manquant ou illisible, un fichier qui ne s’analyse pas, une balise `!env` refusée, et un fichier qui enfreint l’une de ces règles :
 

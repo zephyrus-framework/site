@@ -172,7 +172,8 @@ final class BillingConfig extends ConfigSection
     public readonly string $provider;
     public readonly int $trialDays;
 
-    public static function fromArray(array $values): static
+    // An override does not inherit #[\SensitiveParameter]: mark $values so the raw section stays out of a trace.
+    public static function fromArray(#[\SensitiveParameter] array $values): static
     {
         $section = new static($values);
         $section->provider = $section->getString('provider', 'none');
@@ -200,7 +201,7 @@ $config->section('billing')->trialDays; // 14
 $config->hasSection('billing');         // true
 ```
 
-`ConfigSection` offers `get()`, `getString()`, `getInt()`, `getFloat()`, `getBool()`, `getArray()` and `has()`. Nested keys use dots (`smtp.host`), and both `trialDays` and `trial_days` find the same value. Secrets you declare in a `$secretKeys` property are masked by `toArray()`. When `getInt()`, `getFloat()`, `getBool()` or `getString()` refuses the value of such a key, or of a key under it, the message shows `[value]` instead of the value.
+`ConfigSection` offers `get()`, `getString()`, `getInt()`, `getFloat()`, `getBool()`, `getArray()` and `has()`. Nested keys use dots (`smtp.host`), and both `trialDays` and `trial_days` find the same value. Secrets you declare in a `$secretKeys` property are masked by `toArray()`. When `getInt()`, `getFloat()`, `getBool()` or `getString()` (given an array) refuses the value of such a key, or of a key under it, the message shows `[value]` instead of the value.
 
 The framework's own `MailerConfig` is a section of this kind, and so is the `render:` section. Both refuse an unknown key with the same message (version 0.14.1 ignored it):
 
@@ -246,7 +247,7 @@ $config = Configuration::fromOptionalYamlFiles([
 | `fromArray($array)` | a nested array | |
 | `defaults()` | nothing: every section uses its defaults | |
 
-With `trusted_proxies: [10.0.0.0/8, 0.0.0.0/0]` in `config.yml`, a `config.local.yml` holding `trusted_proxies: [10.1.2.3]` gives `[10.1.2.3]`, not a mix of both. A later `[]` empties the earlier list, and an empty `allowed_hosts` accepts any host: write it only when you mean it. Mappings still merge key by key, and a `[]` or `{}` over a mapping leaves it as it is. An empty section in a later file (`security:` with nothing under it, or `null` in a PHP file) changes nothing: to reset a setting, write it (`csrf: {enabled: true}`, `trusted_proxies: []`). In a PHP file, an array with non-contiguous integer keys (a filtered list) merges key by key: wrap it in `array_values()`.
+With `trusted_proxies: [10.0.0.0/8, 0.0.0.0/0]` in `config.yml`, a `config.local.yml` holding `trusted_proxies: [10.1.2.3]` gives `[10.1.2.3]`, not a mix of both. A later `[]` empties the earlier list, and an empty `allowed_hosts` accepts any host: write it only when you mean it. Mappings still merge key by key, and a `[]` or `{}` over a mapping leaves it as it is. An empty section in a later file (`security:` with nothing under it, or `null` in a PHP file) changes nothing: to reset a setting, write it (`csrf: {enabled: true}`, `trusted_proxies: []`). In a PHP file, an array with non-contiguous integer keys (a filtered list) still replaces an earlier list (`[2 => '10.9.9.9']` over `['10.0.0.1', '10.0.0.2', '10.0.0.3']` gives `['10.9.9.9']`); only a filtered array over another filtered array (or over a mapping) merges key by key, so wrap a filtered list in `array_values()`.
 
 All of them take the custom section map as their last argument. They raise a `ConfigurationException` for a missing or unreadable file, a file that does not parse, a refused `!env` tag, and a file that breaks one of these rules:
 
