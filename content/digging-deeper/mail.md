@@ -74,7 +74,7 @@ Every method returns the mailer. The builder has:
 | `attach($path, $name = '', $allowedRoot = null)` | attach a file |
 | `attachContent($bytes, $name, $mimeType = null)` | attach bytes held in memory |
 | `send()` | send, or throw a `MailerException` |
-| `getPhpMailer()` | the underlying `PHPMailer` for anything not covered here |
+| `getPhpMailer()` | the underlying `PHPMailer` (7.4 or later since 3.19.0) for anything not covered here; its `getReplyToAddresses()` returns a list of `[address, name]` pairs |
 
 With `text()` only, the message is plain text. With `html()` only, it is HTML. With both, it is `multipart/alternative`, and mail clients pick the part they prefer: send both for anything a person reads.
 

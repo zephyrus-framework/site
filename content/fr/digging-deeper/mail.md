@@ -74,7 +74,7 @@ Chaque méthode retourne le mailer. Le constructeur offre :
 | `attach($path, $name = '', $allowedRoot = null)` | joint un fichier |
 | `attachContent($bytes, $name, $mimeType = null)` | joint des octets conservés en mémoire |
 | `send()` | envoie, ou lève une `MailerException` |
-| `getPhpMailer()` | le `PHPMailer` sous-jacent pour tout ce qui n’est pas couvert ici |
+| `getPhpMailer()` | le `PHPMailer` sous-jacent (7.4 ou plus depuis la 3.19.0) pour tout ce qui n’est pas couvert ici ; son `getReplyToAddresses()` renvoie une liste de paires `[adresse, nom]` |
 
 Avec `text()` seulement, le message est en texte brut. Avec `html()` seulement, il est en HTML. Avec les deux, il est `multipart/alternative`, et les clients de messagerie choisissent la partie qu’ils préfèrent : envoyez les deux pour tout ce qu’une personne lit.
 
